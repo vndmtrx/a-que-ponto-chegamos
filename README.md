@@ -21,7 +21,7 @@ O `a-que-ponto-chegamos` substitui essa prancheta por um aplicativo web *mobile-
 
 ## Estrutura e estágio atual do repositório
 
-> **Estágio atual: Análise de Domínio (DDD).** Ainda não há código-fonte, escolha de linguagem, framework ou banco de dados neste repositório. Esta etapa concentra-se exclusivamente em pré-requisitos, Linguagem Ubíqua, Contextos Delimitados e Invariantes do domínio.
+> **Estágio atual: Especificação Viva (SDD).** Já concluímos a análise de domínio (DDD) e agora fechamos a Constituição, a Especificação Funcional/Não-Funcional, o Plano Técnico (Spring Boot REST stateless + PostgreSQL + Redis + RabbitMQ + Mailpit + Vue 3) e a lista de tarefas atômicas em `docs/sdd/`. Ainda não há código-fonte de aplicação neste repositório.
 
 O repositório evolui de forma incremental ao longo da série:
 
@@ -31,6 +31,11 @@ docs/
     ubiquitous-language.md       # Glossário da Linguagem Ubíqua
     bounded-contexts.md          # Contextos Delimitados e Mapa de Contextos
     aggregates-and-invariants.md # Agregados, Objetos de Valor e Invariantes
+  sdd/
+    constitution.md              # Princípios inegociáveis do projeto
+    spec.md                      # Especificação funcional e não-funcional (agnóstica)
+    plan.md                      # Arquitetura, stack travada e ADRs
+    tasks.md                     # Tarefas atômicas e verificáveis
 ```
 
 ## Licença
