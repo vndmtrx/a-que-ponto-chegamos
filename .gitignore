@@ -1,0 +1,20 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Dependencies & Build
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+.venv/
