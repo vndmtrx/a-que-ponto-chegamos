@@ -19,7 +19,9 @@ O `a-que-ponto-chegamos` substitui essa prancheta por um aplicativo web *mobile-
 - Roteirização curva a curva.
 - Gestão contábil completa, emissão de nota fiscal, controle de multas ou manutenção preventiva.
 
-## Estrutura do repositório
+## Estrutura e estágio atual do repositório
+
+> **Estágio atual: Análise de Domínio (DDD).** Ainda não há código-fonte, escolha de linguagem, framework ou banco de dados neste repositório. Esta etapa concentra-se exclusivamente em pré-requisitos, Linguagem Ubíqua, Contextos Delimitados e Invariantes do domínio.
 
 O repositório evolui de forma incremental ao longo da série:
 
