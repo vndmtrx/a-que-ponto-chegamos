@@ -1,3 +1,53 @@
 spring:
   application:
     name: frota-ledger
+  main:
+    allow-bean-definition-overriding: true
+  docker:
+    compose:
+      enabled: false
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/frota_ledger}
+    username: ${DB_USER:frota}
+    password: ${DB_PASSWORD:frota_secret}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:frota}
+    password: ${RABBITMQ_PASSWORD:frota_secret}
+    listener:
+      simple:
+        default-requeue-rejected: false
+  mail:
+    host: ${MAIL_HOST:127.0.0.1}
+    port: ${MAIL_PORT:1025}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+frota:
+  security:
+    jwt-secret: ${JWT_SECRET:a-que-ponto-chegamos-dev-secret-key-min-32-bytes-long-2026}
+    access-token-ttl-seconds: 900
+    refresh-token-ttl-seconds: 43200
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    ldap-disponivel: ${LDAP_DISPONIVEL:true}
+  mail:
+    from: ${MAIL_FROM:frota-ledger@frota.local}

@@ -50,6 +50,61 @@ public class LivroDeBordo {
 		this.fusoOperacional = Objects.requireNonNull(fusoOperacional, "fusoOperacional é obrigatório");
 	}
 
+	public static LivroDeBordo reconstituir(
+			UUID veiculoId,
+			boolean veiculoAtivo,
+			Hodometro hodometroInicial,
+			List<EventoLedger> historicoOrdenado
+	) {
+		return reconstituir(veiculoId, veiculoAtivo, hodometroInicial, FUSO_PADRAO, historicoOrdenado);
+	}
+
+	public static LivroDeBordo reconstituir(
+			UUID veiculoId,
+			boolean veiculoAtivo,
+			Hodometro hodometroInicial,
+			ZoneId fusoOperacional,
+			List<EventoLedger> historicoOrdenado
+	) {
+		Objects.requireNonNull(historicoOrdenado, "historicoOrdenado é obrigatório");
+		LivroDeBordo livro = new LivroDeBordo(veiculoId, veiculoAtivo, hodometroInicial, fusoOperacional);
+		for (EventoLedger evento : historicoOrdenado) {
+			Objects.requireNonNull(evento, "evento do histórico não pode ser nulo");
+			if (!veiculoId.equals(evento.veiculoId())) {
+				throw new IllegalArgumentException("Evento pertence a outro veículo: " + evento.veiculoId());
+			}
+			livro.eventos.add(evento);
+			switch (evento) {
+				case SaidaRegistrada s -> {
+					livro.viagemEmAndamento = true;
+					livro.condutorViagemAtualId = s.condutorId();
+					livro.atualizarHodometroNaReconstituicao(s.id(), s.hodometro());
+				}
+				case ChegadaRegistrada c -> {
+					livro.viagemEmAndamento = false;
+					livro.condutorViagemAtualId = null;
+					livro.atualizarHodometroNaReconstituicao(c.id(), c.hodometro());
+				}
+				case AbastecimentoRegistrado a -> livro.atualizarHodometroNaReconstituicao(a.id(), a.hodometro());
+				case PedagioRegistrado _, DivergenciaHodometroDetectada _ -> {
+					// Eventos sem impacto no estado de viagem ou no último hodômetro efetivo.
+				}
+				case EventoRetificado r -> {
+					livro.ultimoHodometroEfetivo = r.novoHodometroEfetivo();
+					livro.ultimoEventoHodometroId = r.id();
+				}
+			}
+		}
+		return livro;
+	}
+
+	private void atualizarHodometroNaReconstituicao(UUID eventoId, Hodometro hodometroEvento) {
+		if (!hodometroEvento.ehMenorQue(ultimoHodometroEfetivo)) {
+			ultimoHodometroEfetivo = hodometroEvento;
+			ultimoEventoHodometroId = eventoId;
+		}
+	}
+
 	public ResultadoRegistro registrarSaida(
 			String idempotencyKey,
 			UUID autorLancamentoId,

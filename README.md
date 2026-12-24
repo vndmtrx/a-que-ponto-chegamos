@@ -21,7 +21,7 @@ O `a-que-ponto-chegamos` substitui essa prancheta por um aplicativo web *mobile-
 
 ## Estrutura e estágio atual do repositório
 
-> **Estágio atual: EDD, Media Kit Visual e Evals Executáveis (Construction).** Com o núcleo de domínio puro protegido por testes unitários e mutação (`backend/`), travamos em `docs/edd/` o contrato visual (*Media Kit*, `tokens.css` e `showcase/index.html`) e três camadas de avaliação executável: asserções determinísticas de layout e toque (Camada 1), regressão visual com Playwright `toHaveScreenshot` (Camada 2) e rubrica + script `LLM-as-a-Judge` (Camada 3). A integração ponta a ponta (controllers HTTP, persistência real e frontend Vue 3 + Vite) fica para os próximos passos.
+> **Estágio atual: Harness Engineering e Sistema Ponta a Ponta (Construction -> Operations).** Todos os artefatos dos capítulos 02 a 07 estão integrados sob um Harness executável (`AGENTS.md`, `.agent/rules/`, `scripts/verify-harness.sh` e `.github/workflows/ci.yml`), conectando o backend Spring Boot 4.2.1 (Flyway/PostgreSQL 16 *append-only*, Redis, RabbitMQ -> Mailpit, OpenAPI/HATEOAS e 18 cenários Cucumber) à SPA mobile-first + painel desktop em Vue 3 + TypeScript + Vite (`frontend/`) herdando `docs/edd/tokens.css` e validada pelo Playwright.
 
 O repositório evolui de forma incremental ao longo da série:
 
@@ -97,6 +97,7 @@ Para acompanhar o repositório exatamente no estágio de qualquer capítulo da s
 | `cap-06-tdd-red` | Capítulo 06 (TDD — passo **Red**): suíte de testes falhando contra stubs mínimos |
 | `cap-06-tdd` | Capítulo 06 (TDD — passo **Green**): núcleo de domínio puro passando + Pitest |
 | `cap-07-edd` | Capítulo 07 (EDD): Media Kit visual, Playwright (`toHaveScreenshot`) e LLM-as-a-Judge |
+| `cap-08-harness` | Capítulo 08 (Harness): `AGENTS.md`, portões unificados (`verify-harness.sh`), Backend Spring Boot + Cucumber e Frontend Vue 3 E2E |
 
 ## Licença
 
