@@ -21,7 +21,7 @@ O `a-que-ponto-chegamos` substitui essa prancheta por um aplicativo web *mobile-
 
 ## Estrutura e estágio atual do repositório
 
-> **Estágio atual: Especificação Viva (SDD).** Já concluímos a análise de domínio (DDD) e agora fechamos a Constituição, a Especificação Funcional/Não-Funcional, o Plano Técnico (Spring Boot REST stateless + PostgreSQL + Redis + RabbitMQ + Mailpit + Vue 3) e a lista de tarefas atômicas em `docs/sdd/`. Ainda não há código-fonte de aplicação neste repositório.
+> **Estágio atual: Comportamento Verificável (BDD).** Já concluímos a análise de domínio (DDD), a especificação viva (SDD) e agora fechamos os cenários executáveis em Gherkin (`docs/bdd/`) resultantes da rodada de *Three Amigos*, cobrindo ciclo de viagem, divergência de hodômetro, conferência de abastecimento e resiliência de rede. Ainda não há código-fonte de aplicação neste repositório.
 
 O repositório evolui de forma incremental ao longo da série:
 
@@ -36,6 +36,11 @@ docs/
     spec.md                      # Especificação funcional e não-funcional (agnóstica)
     plan.md                      # Arquitetura, stack travada e ADRs
     tasks.md                     # Tarefas atômicas e verificáveis
+  bdd/
+    ciclo-viagem-e-auto-fechamento.feature    # Saída, chegada, auto-fechamento e CNH vencida
+    divergencia-hodometro-e-retificacao.feature # Divergência não-bloqueante e retificação formal
+    abastecimento-e-pedagio.feature           # Conferência aritmética da bomba e pedágios
+    resiliencia-telemetria-e-acesso.feature   # Idempotência, GPS degradado e veículo inativo
 ```
 
 ## Licença
