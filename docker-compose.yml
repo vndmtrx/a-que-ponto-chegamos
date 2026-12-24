@@ -1,16 +1,57 @@
+x-backend: &backend-common
+  profiles: ["full"]
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  environment:
+    SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+    DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-frota_ledger}
+    DB_USER: ${POSTGRES_USER:-frota}
+    DB_PASSWORD: ${DB_PASSWORD:-frota_secret}
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    RABBITMQ_HOST: rabbitmq
+    RABBITMQ_PORT: "5672"
+    RABBITMQ_USER: ${RABBITMQ_USER:-frota}
+    RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-frota_secret}
+    JWT_SECRET: ${JWT_SECRET:-a-que-ponto-chegamos-dev-secret-key-min-32-bytes-long-2026}
+    MAIL_HOST: ${MAIL_HOST:-mailpit}
+    MAIL_PORT: ${MAIL_PORT:-1025}
+    MAIL_USERNAME: ${MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+    MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-false}
+    MAIL_FROM: ${MAIL_FROM:-frota-ledger@frota.local}
+    CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+    mailpit:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 25s
+
 services:
   postgres:
     image: postgres:16-alpine
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_DB: frota_ledger
-      POSTGRES_USER: frota
-      POSTGRES_PASSWORD: frota_secret
+      POSTGRES_DB: ${POSTGRES_DB:-frota_ledger}
+      POSTGRES_USER: ${POSTGRES_USER:-frota}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-frota_secret}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U frota -d frota_ledger"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-frota} -d ${POSTGRES_DB:-frota_ledger}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -31,8 +72,8 @@ services:
       - "5672:5672"
       - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: frota
-      RABBITMQ_DEFAULT_PASS: frota_secret
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-frota}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-frota_secret}
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -42,43 +83,19 @@ services:
   mailpit:
     image: axllent/mailpit:v1.34.0
     ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  backend:
-    profiles: ["full"]
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    ports:
-      - "8080:8080"
-    environment:
-      DB_URL: jdbc:postgresql://postgres:5432/frota_ledger
-      DB_USER: frota
-      DB_PASSWORD: frota_secret
-      REDIS_HOST: redis
-      REDIS_PORT: "6379"
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USER: frota
-      RABBITMQ_PASSWORD: frota_secret
-      MAIL_HOST: mailpit
-      MAIL_PORT: "1025"
-      CORS_ALLOWED_ORIGINS: http://localhost:5173
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      mailpit:
-        condition: service_healthy
+  backend-1:
+    <<: *backend-common
+
+  backend-2:
+    <<: *backend-common
 
   frontend:
     profiles: ["full"]
@@ -90,7 +107,10 @@ services:
     ports:
       - "5173:80"
     depends_on:
-      - backend
+      backend-1:
+        condition: service_healthy
+      backend-2:
+        condition: service_healthy
 
 volumes:
   postgres_data:

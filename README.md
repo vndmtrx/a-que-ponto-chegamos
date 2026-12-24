@@ -73,8 +73,55 @@ scripts/verify-harness.sh        # Portão único executável (Backend + Pitest 
 ### Executando o Harness Completo (todos os portões)
 
 ```bash
+make verify
+# ou diretamente:
 ./scripts/verify-harness.sh
 ```
+
+### Subindo o ambiente de produção
+
+O projeto inclui um perfil dedicado `prod` (`backend/src/main/resources/application-prod.yaml`), que exige que segredos obrigatórios (`DB_PASSWORD`, `RABBITMQ_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS` e `MAIL_FROM`) sejam fornecidos explicitamente pelo ambiente e desativa a exposição de *stacktraces* ou mensagens internas nas respostas HTTP.
+
+**Opção A — Stack completo empacotado em contêineres (recomendado):**
+
+```bash
+# 1. Copie o template de variáveis de produção e preencha os segredos reais
+cp .env.prod.example .env
+
+# 2. Compila e sobe PostgreSQL, Redis, RabbitMQ, Mailpit, Backend (backend-1 e backend-2 com Actuator + X-Correlation-Id) e Frontend (Nginx round-robin)
+make prod-up
+# ou: docker compose --profile full up -d --build
+
+# 3. Para encerrar o stack completo
+make prod-down
+```
+
+**Opção B — Empacotamento e execução direta do JAR (perfil `prod`):**
+
+```bash
+# Gera o JAR do backend e o bundle estático do frontend
+make build
+
+# Executa o backend com perfil prod via variável de ambiente
+export SPRING_PROFILES_ACTIVE=prod
+export DB_URL=jdbc:postgresql://localhost:5432/frota_ledger
+export DB_USER=frota
+export DB_PASSWORD="sua-senha-forte-de-banco"
+export RABBITMQ_HOST=localhost
+export RABBITMQ_USER=frota
+export RABBITMQ_PASSWORD="sua-senha-forte-de-fila"
+export JWT_SECRET="sua-chave-aleatoria-com-pelo-menos-32-bytes"
+export CORS_ALLOWED_ORIGINS="https://frota.sua-organizacao.local"
+export MAIL_HOST=smtp.sua-organizacao.local
+export MAIL_PORT=587
+export MAIL_FROM="frota-ledger@sua-organizacao.local"
+
+java -jar backend/target/frota-ledger-0.0.1-SNAPSHOT.jar
+# ou via propriedade de sistema:
+java -Dspring.profiles.active=prod -jar backend/target/frota-ledger-0.0.1-SNAPSHOT.jar
+```
+
+Para listar todos os atalhos locais (`infra-up`, `run-dev`, `run-prod`, `prod-up`, `build`, `test`, `verify`, `clean`), execute `make help`.
 
 ### Executando os testes de domínio e mutação
 
@@ -110,6 +157,7 @@ Para acompanhar o repositório exatamente no estágio de qualquer capítulo da s
 | `cap-06-tdd` | Capítulo 06 (TDD — passo **Green**): núcleo de domínio puro passando + Pitest |
 | `cap-07-edd` | Capítulo 07 (EDD): Media Kit visual, Playwright (`toHaveScreenshot`) e LLM-as-a-Judge |
 | `cap-08-harness` | Capítulo 08 (Harness): `AGENTS.md`, portões unificados (`verify-harness.sh`), Backend Spring Boot + Cucumber e Frontend Vue 3 E2E |
+| `cap-09-devops` | Extra E1 (Operations, DevOps & ODD): `backend-1`/`backend-2` atrás de Nginx round-robin, Actuator `/actuator/health`, `X-Correlation-Id` e `Makefile` |
 
 ## Licença
 

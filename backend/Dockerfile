@@ -12,6 +12,10 @@ RUN ./mvnw -B -DskipTests package \
 FROM eclipse-temurin:25-jre AS runtime
 WORKDIR /app
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system app && useradd --system --gid app app
 COPY --from=build /app/app.jar /app/app.jar
 RUN chown app:app /app/app.jar

@@ -47,6 +47,7 @@ public class SecurityConfig {
 				.sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+						.requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
 						.requestMatchers("/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
 						.requestMatchers("/api/v1/gestao/**").hasRole("GESTAO_FROTA")
 						.requestMatchers("/api/v1/**").authenticated()
@@ -102,8 +103,8 @@ public class SecurityConfig {
 				.toList();
 		config.setAllowedOrigins(origins);
 		config.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
-		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
-		config.setExposedHeaders(List.of("Content-Disposition"));
+		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key", "X-Correlation-Id"));
+		config.setExposedHeaders(List.of("Content-Disposition", "X-Correlation-Id"));
 		config.setMaxAge(3600L);
 
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
