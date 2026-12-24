@@ -1,0 +1,13 @@
+{
+  "name": "a-que-ponto-chegamos-edd-playwright",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Camadas 1 e 2 de EDD (asserts determinísticos e regressão visual) sobre o Media Kit showcase",
+  "scripts": {
+    "test": "playwright test",
+    "test:update": "playwright test --update-snapshots"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.1"
+  }
+}

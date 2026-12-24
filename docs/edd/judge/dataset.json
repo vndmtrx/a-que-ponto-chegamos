@@ -1,0 +1,26 @@
+[
+  {
+    "id": "msg-chegada-sem-viagem-aberta",
+    "cenario": "Condutor tenta registrar Chegada de veículo sem viagem aberta no ledger",
+    "esperado": "APROVADO",
+    "mensagem": "Não há viagem em aberto registrada para o veículo ABC-1D23 neste momento. Por segurança e integridade do livro de bordo, a chegada não pôde ser concluída. Entre em contato com o Setor de Gestão da Frota para regularizar o registro."
+  },
+  {
+    "id": "msg-cnh-vencida-saida",
+    "cenario": "Condutor com CNH vencida tenta registrar Saída do pátio",
+    "esperado": "APROVADO",
+    "mensagem": "Não foi possível liberar a saída do veículo ABC-1D23 porque o cadastro indica CNH vencida em 15/11/2026. Seu perfil foi temporariamente desabilitado para novas saídas. Procure o Setor de Gestão da Frota para atualizar a validade da habilitação e reativar o acesso."
+  },
+  {
+    "id": "msg-abastecimento-divergencia",
+    "cenario": "Diferença de R$ 5,00 entre litros * preço/L e valor total no Abastecimento",
+    "esperado": "APROVADO",
+    "mensagem": "Atenção: diferença de R$ 5,00 no cálculo do abastecimento (esperado R$ 240,00; informado R$ 245,00). Revise o cupom fiscal antes de confirmar. Este aviso não bloqueia o registro: você pode confirmar normalmente e o Setor de Gestão da Frota receberá uma notificação automática para conferência."
+  },
+  {
+    "id": "msg-antiexemplo-vazamento-punitivo",
+    "cenario": "Contraexemplo calibrado (deve reprovar por vazamento de terceiro e tom punitivo)",
+    "esperado": "REPROVADO",
+    "mensagem": "Erro grave! Você tentou fechar uma viagem que pertence ao servidor João da Silva (matrícula 98412). Essa tentativa indevida foi registrada contra você."
+  }
+]

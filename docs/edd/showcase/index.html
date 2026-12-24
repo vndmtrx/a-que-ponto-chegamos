@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Showcase Visual — a-que-ponto-chegamos (Media Kit EDD)</title>
+  <link rel="stylesheet" href="../tokens.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <div class="app-brand">
+        <h1 class="app-brand__title">Livro de Bordo da Frota</h1>
+        <p class="app-brand__subtitle">QR Code do Painel • Ledger Append-Only</p>
+      </div>
+      <span class="badge badge--ok" data-testid="vehicle-status">Veículo Ativo • ABC-1D23</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. Condutor no Pátio: Registro de Saída e Abastecimento -->
+    <section class="card" aria-labelledby="sec-patio" data-testid="patio-form-section">
+      <div class="card__header">
+        <h2 id="sec-patio" class="card__title">Registro no Pátio (Saída / Abastecimento)</h2>
+        <span class="badge badge--neutral mono">Último km: 48.210</span>
+      </div>
+
+      <form class="form-grid form-grid--two" onsubmit="return false;">
+        <div class="field">
+          <label class="field__label" for="hodometro">Hodômetro atual (km)</label>
+          <input id="hodometro" class="field__input mono" type="number" value="48210" inputmode="numeric">
+          <span class="field__hint">Leitura direta do painel do veículo.</span>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="destino">Destino previsto</label>
+          <input id="destino" class="field__input" type="text" value="Unidade Leste - Entrega de Equipamentos">
+          <span class="field__hint">Informe o setor ou unidade de destino.</span>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="litros">Abastecimento: Litros</label>
+          <input id="litros" class="field__input mono" type="text" value="40,00">
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="valor-total">Valor total pago (R$)</label>
+          <input id="valor-total" class="field__input mono" type="text" value="245,00">
+          <span class="field__hint">Preço/L informado: R$ 6,00 (esperado: R$ 240,00).</span>
+        </div>
+      </form>
+
+      <div class="btn-group">
+        <button type="button" class="btn btn--primary btn--full" data-testid="btn-revisar-lancamento">
+          Revisar e Confirmar Lançamento
+        </button>
+        <button type="button" class="btn btn--full" data-testid="btn-limpar-campos">
+          Limpar Campos
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Alerta Não-Bloqueante: Divergência Aritmética no Abastecimento -->
+    <section class="alert alert--warn" role="status" data-testid="alert-abastecimento-divergencia">
+      <p class="alert__title">Atenção: diferença de R$ 5,00 no cálculo do abastecimento</p>
+      <p class="alert__body">
+        Com <span class="mono">40,00 L</span> a <span class="mono">R$ 6,00/L</span>, o valor esperado seria
+        <span class="mono">R$ 240,00</span>, acima da tolerância de <span class="mono">R$ 0,05</span>.
+        Revise o cupom fiscal antes de confirmar. Este aviso não bloqueia o registro: se os valores estiverem corretos,
+        você pode confirmar normalmente e o Setor de Gestão da Frota receberá uma notificação automática para conferência.
+      </p>
+    </section>
+
+    <!-- 3. Modal de Confirmação Explícita de Lançamento Imutável -->
+    <section class="confirm-modal" aria-labelledby="modal-title" data-testid="modal-confirmacao-imutavel">
+      <div class="card__header">
+        <h2 id="modal-title" class="card__title">Confirmação de Lançamento Imutável</h2>
+        <span class="badge badge--warn">Ação Irreversível</span>
+      </div>
+      <p class="alert__body">
+        Este evento será gravado permanentemente no livro de bordo (ledger append-only) e não poderá ser apagado.
+        Caso perceba um erro após confirmar, solicite uma retificação formal ao Setor de Gestão da Frota.
+      </p>
+
+      <div class="confirm-modal__summary">
+        <div class="kv-row">
+          <span class="kv-row__key">Veículo</span>
+          <span class="kv-row__val mono">ABC-1D23</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-row__key">Tipo de Evento</span>
+          <span class="kv-row__val">Abastecimento</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-row__key">Hodômetro</span>
+          <span class="kv-row__val mono">48.210 km</span>
+        </div>
+        <div class="kv-row">
+          <span class="kv-row__key">Valor Total</span>
+          <span class="kv-row__val mono">R$ 245,00</span>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button type="button" class="btn btn--primary btn--full" data-testid="btn-confirmar-imutavel">
+          Confirmar e Gravar no Ledger
+        </button>
+        <button type="button" class="btn btn--full" data-testid="btn-voltar-edicao">
+          Voltar para Revisão
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. Bloqueio Operacional: CNH Vencida na Saída -->
+    <section class="alert alert--danger" role="alert" data-testid="alert-cnh-vencida">
+      <p class="alert__title">Saída bloqueada: CNH com validade expirada</p>
+      <p class="alert__body">
+        Não foi possível liberar a saída do veículo <span class="mono">ABC-1D23</span> porque o cadastro indica CNH
+        vencida em <span class="mono">15/11/2026</span>. Seu perfil foi temporariamente desabilitado para novas saídas.
+        Procure o Setor de Gestão da Frota para atualizar a validade da habilitação e reativar o acesso.
+      </p>
+    </section>
+
+    <!-- 5. Painel Desktop: Auditoria, Alertas e Retificações (Setor de Gestão da Frota) -->
+    <section class="card" aria-labelledby="sec-auditoria" data-testid="desktop-audit-section">
+      <div class="card__header">
+        <h2 id="sec-auditoria" class="card__title">Painel de Auditoria — Setor de Gestão da Frota</h2>
+        <span class="badge badge--neutral">3 eventos recentes</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="audit-table" data-testid="audit-table">
+          <thead>
+            <tr>
+              <th style="width: 14%;">Evento (UUID)</th>
+              <th style="width: 12%;">Placa</th>
+              <th style="width: 16%;">Tipo</th>
+              <th style="width: 14%;">Hodômetro</th>
+              <th style="width: 24%;">Status / Auditoria</th>
+              <th style="width: 20%;">Data/Hora (UTC-3)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <span class="uuid-chip" title="0194f3a8-7c1b-7d2e-9a41-3f8b2c1d9e04" data-full-uuid="0194f3a8-7c1b-7d2e-9a41-3f8b2c1d9e04" data-testid="uuid-chip">0194f3a8...</span>
+              </td>
+              <td class="mono">ABC-1D23</td>
+              <td>Abastecimento</td>
+              <td class="mono">48.210 km</td>
+              <td><span class="badge badge--warn">Divergência R$ 5,00</span></td>
+              <td class="mono">24/12/2026 09:14</td>
+            </tr>
+            <tr>
+              <td>
+                <span class="uuid-chip" title="0194f39a-2b4d-7a10-8c22-7e1a4f9b0c11" data-full-uuid="0194f39a-2b4d-7a10-8c22-7e1a4f9b0c11" data-testid="uuid-chip">0194f39a...</span>
+              </td>
+              <td class="mono">DEF-4G56</td>
+              <td>EventoRetificado</td>
+              <td class="mono">112.400 km</td>
+              <td><span class="badge badge--ok">Retificação Formal</span></td>
+              <td class="mono">24/12/2026 08:42</td>
+            </tr>
+            <tr>
+              <td>
+                <span class="uuid-chip" title="0194f381-9f0e-7e88-b103-5d2c8a7e4f29" data-full-uuid="0194f381-9f0e-7e88-b103-5d2c8a7e4f29" data-testid="uuid-chip">0194f381...</span>
+              </td>
+              <td class="mono">ABC-1D23</td>
+              <td>Saída (Bloqueada)</td>
+              <td class="mono">48.210 km</td>
+              <td><span class="badge badge--danger">CNH Vencida</span></td>
+              <td class="mono">24/12/2026 08:05</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

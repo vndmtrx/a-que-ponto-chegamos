@@ -21,7 +21,7 @@ O `a-que-ponto-chegamos` substitui essa prancheta por um aplicativo web *mobile-
 
 ## Estrutura e estágio atual do repositório
 
-> **Estágio atual: TDD no Núcleo de Domínio (Construction).** Com o contrato OpenAPI 3.1.0 travado em `docs/cdd/openapi.yaml`, iniciamos a implementação em `backend/` (Java 25 + Spring Boot 4.2.1 + Maven) pelo núcleo de domínio puro (`io.github.vndmtrx.frota.domain`), guiado por testes unitários (JUnit 5 + AssertJ) e validado com teste de mutação (Pitest). Controllers HTTP, persistência real e frontend ficam para os próximos passos.
+> **Estágio atual: EDD, Media Kit Visual e Evals Executáveis (Construction).** Com o núcleo de domínio puro protegido por testes unitários e mutação (`backend/`), travamos em `docs/edd/` o contrato visual (*Media Kit*, `tokens.css` e `showcase/index.html`) e três camadas de avaliação executável: asserções determinísticas de layout e toque (Camada 1), regressão visual com Playwright `toHaveScreenshot` (Camada 2) e rubrica + script `LLM-as-a-Judge` (Camada 3). A integração ponta a ponta (controllers HTTP, persistência real e frontend Vue 3 + Vite) fica para os próximos passos.
 
 O repositório evolui de forma incremental ao longo da série:
 
@@ -43,6 +43,13 @@ docs/
   cdd/
     openapi.yaml                 # Contrato formal OpenAPI 3.1.0 da API REST v1
     README.md                    # Governança de contrato, breaking changes e paralelismo
+  edd/
+    media-kit.md                 # Contrato visual, tokens e viewports (390x844 e 1280x800)
+    tokens.css                   # Design tokens CSS utilitários (alto contraste, monospace)
+    showcase/index.html          # Showcase estático dos 5 estados canônicos do contrato visual
+    evals.md                     # Arquitetura de Evals em 3 camadas e rubrica LLM-as-a-Judge
+    playwright/                  # Camadas 1 e 2: asserts determinísticos + toHaveScreenshot
+    judge/                       # Camada 3: dataset.json + evaluate_messages.py (--dry-run)
 backend/
   compose.yaml                   # PostgreSQL, RabbitMQ, Redis e Mailpit
   pom.xml                        # Java 25, Spring Boot 4.2.1 e Pitest (mutação >= 80%)
@@ -65,6 +72,18 @@ cd backend
 ./mvnw pitest:mutationCoverage
 ```
 
+### Executando os Evals visuais e o LLM-as-a-Judge (EDD)
+
+```bash
+# Camadas 1 e 2 (Playwright determinístico + regressão visual)
+cd docs/edd/playwright
+npm install
+npx playwright test
+
+# Camada 3 (LLM-as-a-Judge em modo dry-run local, sem chave paga)
+python3 docs/edd/judge/evaluate_messages.py --dry-run
+```
+
 ## Checkpoints da série (Tags Git)
 
 Para acompanhar o repositório exatamente no estágio de qualquer capítulo da série, use `git checkout <tag>`:
@@ -77,6 +96,7 @@ Para acompanhar o repositório exatamente no estágio de qualquer capítulo da s
 | `cap-05-cdd` | Capítulo 05: Contrato OpenAPI 3.1.0 (`docs/cdd/`) |
 | `cap-06-tdd-red` | Capítulo 06 (TDD — passo **Red**): suíte de testes falhando contra stubs mínimos |
 | `cap-06-tdd` | Capítulo 06 (TDD — passo **Green**): núcleo de domínio puro passando + Pitest |
+| `cap-07-edd` | Capítulo 07 (EDD): Media Kit visual, Playwright (`toHaveScreenshot`) e LLM-as-a-Judge |
 
 ## Licença
 
