@@ -31,7 +31,7 @@ O sistema segue uma arquitetura **stateless** desacoplada em dois artefatos prin
 
 | Camada | Tecnologia | Justificativa |
 | :--- | :--- | :--- |
-| **Backend** | Java 21 + Spring Boot 3 (REST + Spring HATEOAS onde agregar navegabilidade) | Ecossistema maduro, tipagem forte, suporte nativo a segurança corporativa e operação *stateless*. |
+| **Backend** | Java 25 (LTS) + Spring Boot 4.2.1 (REST + Spring HATEOAS onde agregar navegabilidade) | Ecossistema maduro, tipagem forte e recursos modernos de linguagem (`record`, `sealed interface`, `Optional`, pattern matching exaustivo, zero `null` circulando no domínio e `CodigoErroDominio` tipado) para mitigar `NullPointerException` e tornar estados inválidos irrepresentáveis. |
 | **Segurança** | Spring Security (LDAP bind + JWT 15 min + Refresh Token 12h no Redis) | Separa autenticação corporativa da sessão móvel de turno sem guardar estado na JVM. |
 | **Banco Relacional** | PostgreSQL 16 + migrações versionadas (Flyway) | Transações ACID para garantir atomicidade entre auto-fechamento e nova saída, além de integridade referencial no ledger *append-only*. |
 | **Cache / Estado Distribuído** | Redis 7 | Armazena Refresh Tokens (com revogação imediata), chaves de idempotência (`Idempotency-Key`) e cache leve de veículos/condutores ativos. |

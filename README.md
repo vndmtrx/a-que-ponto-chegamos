@@ -21,7 +21,7 @@ O `a-que-ponto-chegamos` substitui essa prancheta por um aplicativo web *mobile-
 
 ## Estrutura e estágio atual do repositório
 
-> **Estágio atual: Contratos Rígidos (CDD — abertura da fase Construction).** Passamos pelo portão de *Inception* (`docs/ddd/`, `docs/sdd/`, `docs/bdd/`) e agora travamos o contrato formal OpenAPI 3.1.0 (`docs/cdd/openapi.yaml`) com governança de evolução, HATEOAS no QR Code, RFC 9457, Refresh Token Rotation e exportação CSV de auditoria. Ainda não há código-fonte de aplicação neste repositório.
+> **Estágio atual: TDD no Núcleo de Domínio (Construction).** Com o contrato OpenAPI 3.1.0 travado em `docs/cdd/openapi.yaml`, iniciamos a implementação em `backend/` (Java 25 + Spring Boot 4.2.1 + Maven) pelo núcleo de domínio puro (`io.github.vndmtrx.frota.domain`), guiado por testes unitários (JUnit 5 + AssertJ) e validado com teste de mutação (Pitest). Controllers HTTP, persistência real e frontend ficam para os próximos passos.
 
 O repositório evolui de forma incremental ao longo da série:
 
@@ -35,7 +35,6 @@ docs/
     constitution.md              # Princípios inegociáveis do projeto
     spec.md                      # Especificação funcional e não-funcional (agnóstica)
     plan.md                      # Arquitetura, stack travada e ADRs
-    tasks.md                     # Tarefas atômicas e verificáveis
   bdd/
     ciclo-viagem-e-auto-fechamento.feature    # Saída, chegada, auto-fechamento e CNH vencida
     divergencia-hodometro-e-retificacao.feature # Divergência não-bloqueante e retificação formal
@@ -44,7 +43,40 @@ docs/
   cdd/
     openapi.yaml                 # Contrato formal OpenAPI 3.1.0 da API REST v1
     README.md                    # Governança de contrato, breaking changes e paralelismo
+backend/
+  compose.yaml                   # PostgreSQL, RabbitMQ, Redis e Mailpit
+  pom.xml                        # Java 25, Spring Boot 4.2.1 e Pitest (mutação >= 80%)
+  src/main/java/io/github/vndmtrx/frota/domain/
+    Hodometro.java               # Value Object imutável (km >= 0)
+    ValorMonetarioAuditoria.java # Value Object em centavos + tolerância de R$ 0,05
+    CondutorHabilitado.java      # Validade da CNH e desabilitação
+    EventoLedger.java            # Eventos imutáveis (Saída, Chegada, Abastecimento)
+    AlertaAuditoria.java         # Alertas não-bloqueantes para a gestão
+    LivroDeBordo.java            # Agregado raiz com invariantes e idempotência
+  src/test/java/io/github/vndmtrx/frota/domain/
+    *Test.java                   # Suíte unitária pura (JUnit 5 + AssertJ)
 ```
+
+### Executando os testes de domínio e mutação
+
+```bash
+cd backend
+./mvnw test -Dtest="io.github.vndmtrx.frota.domain.*Test"
+./mvnw pitest:mutationCoverage
+```
+
+## Checkpoints da série (Tags Git)
+
+Para acompanhar o repositório exatamente no estágio de qualquer capítulo da série, use `git checkout <tag>`:
+
+| Tag | Capítulo / Estágio |
+| :--- | :--- |
+| `cap-02-ddd` | Capítulo 02: Modelagem de Domínio (`docs/ddd/`) |
+| `cap-03-sdd` | Capítulo 03: Especificação Viva (`docs/sdd/`) |
+| `cap-04-bdd` | Capítulo 04: Comportamento Verificável (`docs/bdd/`) |
+| `cap-05-cdd` | Capítulo 05: Contrato OpenAPI 3.1.0 (`docs/cdd/`) |
+| `cap-06-tdd-red` | Capítulo 06 (TDD — passo **Red**): suíte de testes falhando contra stubs mínimos |
+| `cap-06-tdd` | Capítulo 06 (TDD — passo **Green**): núcleo de domínio puro passando + Pitest |
 
 ## Licença
 

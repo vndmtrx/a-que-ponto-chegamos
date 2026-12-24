@@ -59,7 +59,7 @@ public class LivroDeBordo {
 			LeituraGps leituraGps,
 			Instant agora
 	) {
-		throw new UnsupportedOperationException("RED: ainda nao implementado");
+		exigirVeiculoAtivo();
 		Objects.requireNonNull(autorLancamentoId, "autorLancamentoId é obrigatório");
 		Objects.requireNonNull(condutor, "condutor é obrigatório");
 		Objects.requireNonNull(hodometro, "hodometro é obrigatório");
@@ -137,7 +137,7 @@ public class LivroDeBordo {
 			LeituraGps leituraGps,
 			Instant agora
 	) {
-		throw new UnsupportedOperationException("RED: ainda nao implementado");
+		exigirVeiculoAtivo();
 		Objects.requireNonNull(autorLancamentoId, "autorLancamentoId é obrigatório");
 		Objects.requireNonNull(condutor, "condutor é obrigatório");
 		Objects.requireNonNull(hodometro, "hodometro é obrigatório");
@@ -200,7 +200,7 @@ public class LivroDeBordo {
 			LeituraGps leituraGps,
 			Instant agora
 	) {
-		throw new UnsupportedOperationException("RED: ainda nao implementado");
+		exigirVeiculoAtivo();
 		Objects.requireNonNull(autorLancamentoId, "autorLancamentoId é obrigatório");
 		Objects.requireNonNull(valorTotalInformado, "valorTotalInformado é obrigatório");
 		Objects.requireNonNull(hodometro, "hodometro é obrigatório");
@@ -259,7 +259,7 @@ public class LivroDeBordo {
 			LeituraGps leituraGps,
 			Instant agora
 	) {
-		throw new UnsupportedOperationException("RED: ainda nao implementado");
+		exigirVeiculoAtivo();
 		Objects.requireNonNull(autorLancamentoId, "autorLancamentoId é obrigatório");
 		Objects.requireNonNull(valorPago, "valorPago é obrigatório");
 		Objects.requireNonNull(leituraGps, "leituraGps é obrigatória");

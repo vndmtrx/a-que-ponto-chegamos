@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   summary: Contrato REST v1 do ledger imutável de frota compartilhada via QR Code.
   description: |
-    Fonte única de verdade (Contract-Driven Development) entre o backend Spring Boot 3
+    Fonte única de verdade (Contract-Driven Development) entre o backend Spring Boot 4.2.1 (Java 25)
     e o frontend mobile-first Vue 3 + TypeScript do projeto `a-que-ponto-chegamos`.
 
     Princípios do contrato:

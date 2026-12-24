@@ -2,7 +2,7 @@
 
 > **Fase no AI-DLC:** **Construction (Construção)** — abertura oficial após o fechamento do portão de *Inception* (`docs/ddd/`, `docs/sdd/`, `docs/bdd/`).
 
-Este diretório abriga o contrato formal da API REST do projeto (`docs/cdd/openapi.yaml`, OpenAPI 3.1.0). Ele é a **fonte única de verdade** entre o backend (Java 21 / Spring Boot 3), o frontend (Vue 3 / TypeScript) e qualquer agente de IA envolvido na implementação.
+Este diretório abriga o contrato formal da API REST do projeto (`docs/cdd/openapi.yaml`, OpenAPI 3.1.0). Ele é a **fonte única de verdade** entre o backend (Java 25 / Spring Boot 4.2.1), o frontend (Vue 3 / TypeScript) e qualquer agente de IA envolvido na implementação.
 
 ## Decisões travadas no contrato v1
 
