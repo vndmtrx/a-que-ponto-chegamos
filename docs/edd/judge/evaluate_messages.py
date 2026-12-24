@@ -89,6 +89,25 @@ def heuristic_dry_run_score(item: dict[str, Any]) -> dict[str, Any]:
     return scores
 
 
+def parse_judge_json(content: str) -> dict[str, Any]:
+    """Extrai e valida o objeto JSON retornado pelo juiz, tolerando cercas Markdown."""
+    cleaned = content.strip()
+    if cleaned.startswith("```"):
+        lines = cleaned.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        cleaned = "\n".join(lines).strip()
+    try:
+        parsed = json.loads(cleaned)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Resposta do juiz não é um JSON válido: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError("Resposta do juiz deve ser um objeto JSON.")
+    return parsed
+
+
 def call_llm_judge(
     item: dict[str, Any],
     base_url: str,
@@ -123,15 +142,26 @@ def call_llm_judge(
         raise RuntimeError(f"Falha ao chamar {url}: {exc}") from exc
 
     content = body["choices"][0]["message"]["content"]
-    return json.loads(content)
+    return parse_judge_json(content)
 
 
 def classify_verdict(scores: dict[str, Any]) -> str:
+    verdict = "APROVADO"
     for c in CRITERIA:
-        val = int(scores[c])
+        if c not in scores:
+            raise ValueError(f"Critério obrigatório ausente na resposta do juiz: '{c}'")
+        raw = scores[c]
+        if isinstance(raw, bool):
+            raise ValueError(f"Nota inválida para '{c}': {raw!r} (esperado inteiro 1-5)")
+        try:
+            val = int(raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Nota inválida para '{c}': {raw!r} (esperado inteiro 1-5)") from exc
+        if not 1 <= val <= 5:
+            raise ValueError(f"Nota fora do intervalo 1-5 para '{c}': {val}")
         if val < MIN_PASS_SCORE:
-            return "REPROVADO"
-    return "APROVADO"
+            verdict = "REPROVADO"
+    return verdict
 
 
 def main() -> int:
