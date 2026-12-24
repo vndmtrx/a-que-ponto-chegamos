@@ -21,7 +21,7 @@ O `a-que-ponto-chegamos` substitui essa prancheta por um aplicativo web *mobile-
 
 ## Estrutura e estágio atual do repositório
 
-> **Estágio atual: Harness Engineering e Sistema Ponta a Ponta (Construction -> Operations).** Todos os artefatos dos capítulos 02 a 07 estão integrados sob um Harness executável (`AGENTS.md`, `.agent/rules/`, `scripts/verify-harness.sh` e `.github/workflows/ci.yml`), conectando o backend Spring Boot 4.2.1 (Flyway/PostgreSQL 16 *append-only*, Redis, RabbitMQ -> Mailpit, OpenAPI/HATEOAS e 18 cenários Cucumber) à SPA mobile-first + painel desktop em Vue 3 + TypeScript + Vite (`frontend/`) herdando `docs/edd/tokens.css` e validada pelo Playwright.
+> **Estágio atual: Segurança, Threat Modeling e Auditoria (`cap-10-seguranca`, fase Operations / Transversal).** Além de todo o stack empacotado em `cap-09-devops` (Harness, Spring Boot 4.2.1, Vue 3, PostgreSQL 16, Redis 7, RabbitMQ, Mailpit, Actuator, `X-Correlation-Id` e Nginx *round-robin*), o repositório agora inclui a documentação de segurança em `docs/security/`: DFD + *Trust Boundaries*, Matriz STRIDE e Casos de Abuso, checklist OWASP ASVS (L1/L2/L3) + NIST SSDF (SP 800-218) e o relatório de auditoria direta (testes estáticos, dinâmicos e OWASP ZAP Baseline), sem alterar o código de produção.
 
 O repositório evolui de forma incremental ao longo da série:
 
@@ -51,6 +51,11 @@ docs/
     evals.md                     # Arquitetura de Evals em 3 camadas e rubrica LLM-as-a-Judge
     playwright/                  # Camadas 1 e 2: asserts determinísticos + toHaveScreenshot
     judge/                       # Camada 3: dataset.json + evaluate_messages.py (--dry-run)
+  security/
+    dfd-trust-boundaries.md      # DFD e Fronteiras de Confiança (TB0-TB3)
+    matriz-stride.md             # Matriz STRIDE, riscos (P x I) e Casos de Abuso
+    asvs-ssdf-checklist.md       # Checklist OWASP ASVS (L1/L2/L3) e NIST SSDF (SP 800-218)
+    relatorio-auditoria-direta.md # Evidências reais (estáticos, dinâmicos e OWASP ZAP)
 backend/
   pom.xml                        # Java 25, Spring Boot 4.2.1 e Pitest (mutação >= 80%)
   src/main/java/io/github/vndmtrx/frota/domain/
@@ -158,6 +163,7 @@ Para acompanhar o repositório exatamente no estágio de qualquer capítulo da s
 | `cap-07-edd` | Capítulo 07 (EDD): Media Kit visual, Playwright (`toHaveScreenshot`) e LLM-as-a-Judge |
 | `cap-08-harness` | Capítulo 08 (Harness): `AGENTS.md`, portões unificados (`verify-harness.sh`), Backend Spring Boot + Cucumber e Frontend Vue 3 E2E |
 | `cap-09-devops` | Extra E1 (Operations, DevOps & ODD): `backend-1`/`backend-2` atrás de Nginx round-robin, Actuator `/actuator/health`, `X-Correlation-Id` e `Makefile` |
+| `cap-10-seguranca` | Extra E2 (Segurança): `docs/security/` com DFD + *Trust Boundaries*, Matriz STRIDE, Casos de Abuso, OWASP ASVS/NIST SSDF e auditoria direta (OWASP ZAP) |
 
 ## Licença
 
