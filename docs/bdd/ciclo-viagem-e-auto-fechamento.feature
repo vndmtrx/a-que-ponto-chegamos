@@ -38,10 +38,18 @@ Funcionalidade: Ciclo de viagem e auto-fechamento educativo no livro de bordo
     E uma notificação educativa assíncrona é enfileirada para "João Pereira"
     E "Maria Silva" não recebe alertas nem detalhes sobre o esquecimento de "João Pereira"
 
-  Cenário: Permitir saída com condutor de CNH vencida emitindo alerta imediato de auditoria
+  Cenário: Bloquear saída e desabilitar condutor com CNH vencida no pátio
     Dado que o condutor "Roberto Lima" está ativo no cadastro com habilitação vencida em "2026-11-30"
     E que a data atual do servidor é "2026-12-23"
     E que o veículo "ABC-1D23" não possui viagem em andamento
-    Quando "Roberto Lima" registra uma saída com origem "Garagem Central", destino "Almoxarifado", modo "USO_SETORIAL" e hodômetro 42250 km
-    Então o livro de bordo aceita e grava normalmente o evento de "SaidaRegistrada" sem travar a operação
-    E o sistema emite um alerta de auditoria imediato para o Setor de Gestão da Frota indicando habilitação vencida no cadastro
+    Quando "Roberto Lima" tenta registrar uma saída com origem "Garagem Central", destino "Almoxarifado", modo "USO_SETORIAL" e hodômetro 42250 km
+    Então o sistema bloqueia a saída informando que a CNH consta como expirada no cadastro
+    E o cadastro do condutor "Roberto Lima" é desabilitado automaticamente até a adequação do documento junto ao Setor de Gestão da Frota
+    E nenhum evento de "SaidaRegistrada" é gravado no livro de bordo
+
+  Cenário: Não travar chegada caso a CNH vença durante uma viagem já em andamento
+    Dado que o condutor "Roberto Lima" iniciou uma viagem válida no veículo "ABC-1D23" em "2026-11-29" com hodômetro 42200 km
+    E que sua habilitação venceu em "2026-11-30" e a data atual do servidor é "2026-12-01"
+    Quando "Roberto Lima" registra a chegada com hodômetro 42310 km
+    Então o livro de bordo grava normalmente a "ChegadaRegistrada" para encerrar a viagem em trânsito
+    E o sistema emite alerta de auditoria para o Setor de Gestão da Frota e desabilita "Roberto Lima" para novas saídas até a regularização
