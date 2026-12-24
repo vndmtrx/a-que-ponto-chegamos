@@ -21,7 +21,7 @@ O `a-que-ponto-chegamos` substitui essa prancheta por um aplicativo web *mobile-
 
 ## Estrutura e estágio atual do repositório
 
-> **Estágio atual: Comportamento Verificável (BDD).** Já concluímos a análise de domínio (DDD), a especificação viva (SDD) e agora fechamos os cenários executáveis em Gherkin (`docs/bdd/`) resultantes da rodada de *Three Amigos*, cobrindo ciclo de viagem, divergência de hodômetro, conferência de abastecimento e resiliência de rede. Ainda não há código-fonte de aplicação neste repositório.
+> **Estágio atual: Contratos Rígidos (CDD — abertura da fase Construction).** Passamos pelo portão de *Inception* (`docs/ddd/`, `docs/sdd/`, `docs/bdd/`) e agora travamos o contrato formal OpenAPI 3.1.0 (`docs/cdd/openapi.yaml`) com governança de evolução, HATEOAS no QR Code, RFC 9457, Refresh Token Rotation e exportação CSV de auditoria. Ainda não há código-fonte de aplicação neste repositório.
 
 O repositório evolui de forma incremental ao longo da série:
 
@@ -41,6 +41,9 @@ docs/
     divergencia-hodometro-e-retificacao.feature # Divergência não-bloqueante e retificação formal
     abastecimento-e-pedagio.feature           # Conferência aritmética da bomba e pedágios
     resiliencia-telemetria-e-acesso.feature   # Idempotência, GPS degradado e veículo inativo
+  cdd/
+    openapi.yaml                 # Contrato formal OpenAPI 3.1.0 da API REST v1
+    README.md                    # Governança de contrato, breaking changes e paralelismo
 ```
 
 ## Licença

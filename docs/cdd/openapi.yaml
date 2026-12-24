@@ -1,0 +1,1081 @@
+openapi: 3.1.0
+info:
+  title: a-que-ponto-chegamos API
+  version: 1.0.0
+  summary: Contrato REST v1 do ledger imutável de frota compartilhada via QR Code.
+  description: |
+    Fonte única de verdade (Contract-Driven Development) entre o backend Spring Boot 3
+    e o frontend mobile-first Vue 3 + TypeScript do projeto `a-que-ponto-chegamos`.
+
+    Princípios do contrato:
+    - Identificação de veículos por UUID opaco (`/v/{veiculoId}` -> `GET /api/v1/veiculos/{veiculoId}`).
+    - Comandos de escrita no ledger exigem `Idempotency-Key` (UUID v4) e operam em modo *append-only*.
+    - Erros padronizados segundo a RFC 9457 (`application/problem+json`) com `errorCode` de domínio.
+    - Navegabilidade orientada a estado via HATEOAS (`_links`) na consulta do QR Code.
+  license:
+    name: MIT
+    identifier: MIT
+
+servers:
+  - url: http://localhost:8080
+    description: Ambiente local de desenvolvimento
+
+tags:
+  - name: Autenticação
+    description: Login corporativo (LDAP -> JWT), rotação de Refresh Token no Redis e logout.
+  - name: Veículos (QR Code)
+    description: Consulta de estado resumido do veículo com ações válidas via HATEOAS.
+  - name: Ledger de Eventos
+    description: Comandos append-only de Saída, Chegada, Abastecimento e Pedágio com Idempotency-Key.
+  - name: Gestão da Frota
+    description: Operações restritas a ROLE_GESTAO_FROTA (cadastros, retificações, auditoria paginada e CSV).
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/v1/auth/login:
+    post:
+      tags: [Autenticação]
+      operationId: autenticarUsuario
+      summary: Autentica o servidor via adaptador LDAP e emite par JWT + Refresh Token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Autenticação concluída com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '503':
+          $ref: '#/components/responses/LdapUnavailableProblem'
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [Autenticação]
+      operationId: rotacionarRefreshToken
+      summary: Rotaciona o Refresh Token e emite novo Access Token JWT
+      description: |
+        Implementa Refresh Token Rotation no Redis. O token recebido é invalidado
+        imediatamente e substituído por um novo par. Caso um token já rotacionado
+        seja reapresentado, toda a família da sessão é revogada e a requisição falha
+        com `401` (`REFRESH_TOKEN_REUSE_DETECTED`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Novo par de tokens emitido com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Autenticação]
+      operationId: encerrarSessao
+      summary: Revoga a família do Refresh Token no Redis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '204':
+          description: Sessão revogada com sucesso.
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+
+  /api/v1/veiculos/{veiculoId}:
+    get:
+      tags: [Veículos (QR Code)]
+      operationId: consultarEstadoVeiculo
+      summary: Consulta estado operacional resumido do veículo a partir do UUID do QR Code
+      description: |
+        Retorna apenas metadados operacionais seguros (sem vazar dados pessoais de
+        terceiros) e o objeto `_links` contendo exclusivamente as ações válidas para
+        o estado atual do veículo (`registrar-saida` OU `registrar-chegada`, além de
+        `registrar-abastecimento` e `registrar-pedagio`).
+      parameters:
+        - $ref: '#/components/parameters/VeiculoIdPath'
+      responses:
+        '200':
+          description: Estado operacional do veículo com links HATEOAS.
+          content:
+            application/hal+json:
+              schema:
+                $ref: '#/components/schemas/VeiculoEstadoResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '422':
+          $ref: '#/components/responses/DomainRuleProblem'
+
+  /api/v1/veiculos/{veiculoId}/saidas:
+    post:
+      tags: [Ledger de Eventos]
+      operationId: registrarSaida
+      summary: Registra evento de Saída no Livro de Bordo
+      description: |
+        Abre uma nova viagem. Se houver viagem anterior aberta no mesmo veículo,
+        executa auto-fechamento atômico (`AUTOMATICA_POR_NOVA_SAIDA`) e dispara
+        notificação educativa assíncrona. Bloqueia se o veículo estiver inativo
+        ou se a CNH do condutor habilitado estiver vencida (`CNH_EXPIRADA`).
+      parameters:
+        - $ref: '#/components/parameters/VeiculoIdPath'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarSaidaRequest'
+      responses:
+        '201':
+          description: Evento de Saída registrado (ou devolvido por idempotência).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaidaRegistradaResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflictProblem'
+        '422':
+          $ref: '#/components/responses/DomainRuleProblem'
+
+  /api/v1/veiculos/{veiculoId}/chegadas:
+    post:
+      tags: [Ledger de Eventos]
+      operationId: registrarChegada
+      summary: Registra evento de Chegada encerrando a viagem aberta
+      description: |
+        Encerra a viagem aberta do veículo. Bloqueia com `CHEGADA_SEM_VIAGEM_ABERTA`
+        se não existir viagem ativa. Caso a CNH tenha vencido durante o trajeto,
+        não bloqueia a devolução, mas sinaliza alerta de auditoria e desabilita
+        o condutor para próximas saídas.
+      parameters:
+        - $ref: '#/components/parameters/VeiculoIdPath'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarChegadaRequest'
+      responses:
+        '201':
+          description: Evento de Chegada registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChegadaRegistradaResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflictProblem'
+        '422':
+          $ref: '#/components/responses/DomainRuleProblem'
+
+  /api/v1/veiculos/{veiculoId}/abastecimentos:
+    post:
+      tags: [Ledger de Eventos]
+      operationId: registrarAbastecimento
+      summary: Registra evento de Abastecimento no Livro de Bordo
+      description: |
+        Registra litros, preço por litro e valor total para conferência posterior
+        com o cartão corporativo. Diferenças aritméticas acima de R$ 0,05 geram
+        alerta de auditoria para a gestão sem bloquear o salvamento.
+      parameters:
+        - $ref: '#/components/parameters/VeiculoIdPath'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarAbastecimentoRequest'
+      responses:
+        '201':
+          description: Evento de Abastecimento registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AbastecimentoRegistradoResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflictProblem'
+        '422':
+          $ref: '#/components/responses/DomainRuleProblem'
+
+  /api/v1/veiculos/{veiculoId}/pedagios:
+    post:
+      tags: [Ledger de Eventos]
+      operationId: registrarPedagio
+      summary: Registra evento de Pedágio no Livro de Bordo
+      parameters:
+        - $ref: '#/components/parameters/VeiculoIdPath'
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarPedagioRequest'
+      responses:
+        '201':
+          description: Evento de Pedágio registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoLedgerResumo'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflictProblem'
+        '422':
+          $ref: '#/components/responses/DomainRuleProblem'
+
+  /api/v1/gestao/veiculos:
+    get:
+      tags: [Gestão da Frota]
+      operationId: listarVeiculosGestao
+      summary: Lista veículos da frota com paginação (ROLE_GESTAO_FROTA)
+      parameters:
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/SizeQuery'
+        - $ref: '#/components/parameters/SortQuery'
+      responses:
+        '200':
+          description: Página de veículos cadastrados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VeiculoGestaoPage'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+    post:
+      tags: [Gestão da Frota]
+      operationId: cadastrarVeiculo
+      summary: Cadastra novo veículo e gera UUID opaco para o QR Code (ROLE_GESTAO_FROTA)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CriarVeiculoRequest'
+      responses:
+        '201':
+          description: Veículo cadastrado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VeiculoGestaoResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '422':
+          $ref: '#/components/responses/DomainRuleProblem'
+
+  /api/v1/gestao/veiculos/{veiculoId}:
+    patch:
+      tags: [Gestão da Frota]
+      operationId: atualizarVeiculo
+      summary: Atualiza placa, setor ou status do veículo sem alterar o UUID do QR Code
+      parameters:
+        - $ref: '#/components/parameters/VeiculoIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarVeiculoRequest'
+      responses:
+        '200':
+          description: Veículo atualizado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VeiculoGestaoResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+
+  /api/v1/gestao/condutores:
+    get:
+      tags: [Gestão da Frota]
+      operationId: listarCondutores
+      summary: Lista condutores habilitados e status da CNH (ROLE_GESTAO_FROTA)
+      parameters:
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/SizeQuery'
+      responses:
+        '200':
+          description: Página de condutores.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CondutorPage'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+    post:
+      tags: [Gestão da Frota]
+      operationId: cadastrarCondutor
+      summary: Cadastra condutor habilitado (ROLE_GESTAO_FROTA)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CriarCondutorRequest'
+      responses:
+        '201':
+          description: Condutor cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CondutorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '422':
+          $ref: '#/components/responses/DomainRuleProblem'
+
+  /api/v1/gestao/condutores/{condutorId}:
+    patch:
+      tags: [Gestão da Frota]
+      operationId: atualizarCondutor
+      summary: Atualiza validade da CNH ou reabilita condutor (ROLE_GESTAO_FROTA)
+      parameters:
+        - name: condutorId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarCondutorRequest'
+      responses:
+        '200':
+          description: Condutor atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CondutorResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+
+  /api/v1/gestao/eventos/{eventoId}/retificacoes:
+    post:
+      tags: [Gestão da Frota]
+      operationId: emitirRetificacao
+      summary: Emite EventoRetificado encadeado para corrigir lançamento sem apagar histórico
+      parameters:
+        - name: eventoId
+          in: path
+          required: true
+          description: UUID do evento original no ledger.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrarRetificacaoRequest'
+      responses:
+        '201':
+          description: EventoRetificado persistido e divergência vinculada resolvida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoLedgerResumo'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+        '404':
+          $ref: '#/components/responses/NotFoundProblem'
+        '409':
+          $ref: '#/components/responses/IdempotencyConflictProblem'
+        '422':
+          $ref: '#/components/responses/DomainRuleProblem'
+
+  /api/v1/gestao/auditoria/eventos:
+    get:
+      tags: [Gestão da Frota]
+      operationId: consultarAuditoriaEventos
+      summary: Consulta paginada do ledger de eventos com filtros de auditoria
+      parameters:
+        - $ref: '#/components/parameters/PageQuery'
+        - $ref: '#/components/parameters/SizeQuery'
+        - $ref: '#/components/parameters/SortQuery'
+        - $ref: '#/components/parameters/FiltroVeiculoId'
+        - $ref: '#/components/parameters/FiltroInicio'
+        - $ref: '#/components/parameters/FiltroFim'
+        - $ref: '#/components/parameters/FiltroTipoEvento'
+        - $ref: '#/components/parameters/FiltroDivergenciasPendentes'
+      responses:
+        '200':
+          description: Página de eventos auditáveis do ledger.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditoriaEventoPage'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+
+  /api/v1/gestao/auditoria/eventos/export:
+    get:
+      tags: [Gestão da Frota]
+      operationId: exportarAuditoriaCsv
+      summary: Exporta eventos filtrados em CSV para conferência com o cartão corporativo
+      parameters:
+        - $ref: '#/components/parameters/FiltroVeiculoId'
+        - $ref: '#/components/parameters/FiltroInicio'
+        - $ref: '#/components/parameters/FiltroFim'
+        - $ref: '#/components/parameters/FiltroTipoEvento'
+        - $ref: '#/components/parameters/FiltroDivergenciasPendentes'
+      responses:
+        '200':
+          description: Arquivo CSV UTF-8 com cabeçalho padronizado.
+          headers:
+            Content-Disposition:
+              description: Nome sugerido para download do relatório CSV.
+              schema:
+                type: string
+                example: attachment; filename="auditoria-frota-2026-12.csv"
+          content:
+            text/csv:
+              schema:
+                type: string
+                example: |
+                  evento_id,veiculo_id,placa,tipo_evento,registrado_em,hodometro,litros,preco_por_litro,valor_total,divergencia_pendente
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+        '403':
+          $ref: '#/components/responses/ForbiddenProblem'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    VeiculoIdPath:
+      name: veiculoId
+      in: path
+      required: true
+      description: UUID opaco do veículo (extraído do QR Code `/v/{veiculoId}`).
+      schema:
+        type: string
+        format: uuid
+
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID v4 gerado pelo cliente ao abrir a tela de confirmação.
+      schema:
+        type: string
+        format: uuid
+
+    PageQuery:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+
+    SizeQuery:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+    SortQuery:
+      name: sort
+      in: query
+      description: Campo e direção no padrão Spring Data (ex. `registradoEm,desc`).
+      schema:
+        type: string
+        default: registradoEm,desc
+
+    FiltroVeiculoId:
+      name: veiculoId
+      in: query
+      schema:
+        type: string
+        format: uuid
+
+    FiltroInicio:
+      name: inicio
+      in: query
+      schema:
+        type: string
+        format: date-time
+
+    FiltroFim:
+      name: fim
+      in: query
+      schema:
+        type: string
+        format: date-time
+
+    FiltroTipoEvento:
+      name: tipoEvento
+      in: query
+      schema:
+        $ref: '#/components/schemas/TipoEvento'
+
+    FiltroDivergenciasPendentes:
+      name: apenasDivergenciasPendentes
+      in: query
+      schema:
+        type: boolean
+        default: false
+
+  responses:
+    UnauthorizedProblem:
+      description: Credenciais inválidas, JWT expirado ou reuso de Refresh Token detectado.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+
+    ForbiddenProblem:
+      description: Usuário autenticado sem permissão para a operação solicitada.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+
+    NotFoundProblem:
+      description: Recurso não encontrado.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+
+    IdempotencyConflictProblem:
+      description: Mesma Idempotency-Key reutilizada com payload diferente.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+
+    DomainRuleProblem:
+      description: Violação de invariante de domínio ou validação de entrada.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+
+    LdapUnavailableProblem:
+      description: Diretório corporativo LDAP indisponível ou timeout excedido.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+
+  schemas:
+    DomainErrorCode:
+      type: string
+      enum:
+        - CREDENCIAIS_INVALIDAS
+        - TOKEN_EXPIRADO
+        - REFRESH_TOKEN_REUSE_DETECTED
+        - LDAP_INDISPONIVEL
+        - VEICULO_NAO_ENCONTRADO
+        - VEICULO_INATIVO
+        - CNH_EXPIRADA
+        - CHEGADA_SEM_VIAGEM_ABERTA
+        - IDEMPOTENCY_CONFLICT
+        - RETIFICACAO_NAO_AUTORIZADA
+        - VALIDACAO_ENTRADA
+
+    TipoEvento:
+      type: string
+      enum:
+        - SAIDA
+        - CHEGADA
+        - ABASTECIMENTO
+        - PEDAGIO
+        - RETIFICACAO
+
+    ProblemDetail:
+      type: object
+      description: Erro estruturado conforme RFC 9457 com código de domínio estável.
+      required: [type, title, status, detail, errorCode]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: https://api.a-que-ponto-chegamos.local/errors/cnh-expirada
+        title:
+          type: string
+          example: CNH do condutor expirada
+        status:
+          type: integer
+          example: 422
+        detail:
+          type: string
+          example: A CNH do condutor informado está vencida. Regularize o cadastro junto ao Setor de Gestão da Frota.
+        instance:
+          type: string
+          example: /api/v1/veiculos/550e8400-e29b-41d4-a716-446655440000/saidas
+        errorCode:
+          $ref: '#/components/schemas/DomainErrorCode'
+        violations:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+    LoginRequest:
+      type: object
+      required: [usuario, senha]
+      properties:
+        usuario:
+          type: string
+          minLength: 2
+        senha:
+          type: string
+          format: password
+          minLength: 1
+
+    RefreshTokenRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+          minLength: 16
+
+    AuthTokenResponse:
+      type: object
+      required: [accessToken, expiresInSeconds, refreshToken, tokenType, papeis]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          const: Bearer
+        expiresInSeconds:
+          type: integer
+          example: 900
+        refreshToken:
+          type: string
+        papeis:
+          type: array
+          items:
+            type: string
+            enum: [ROLE_SERVIDOR, ROLE_GESTAO_FROTA]
+
+    TelemetriaGps:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [CAPTURADA, INDISPONIVEL, NEGADA]
+        latitude:
+          type: [number, 'null']
+          format: double
+        longitude:
+          type: [number, 'null']
+          format: double
+        accuracyMeters:
+          type: [number, 'null']
+          format: double
+
+    HateoasLink:
+      type: object
+      required: [href, method]
+      properties:
+        href:
+          type: string
+        method:
+          type: string
+          enum: [GET, POST, PATCH]
+
+    VeiculoEstadoResponse:
+      type: object
+      required: [veiculoId, placa, modelo, setor, status, viagemAberta, ultimoHodometroEfetivo, _links]
+      properties:
+        veiculoId:
+          type: string
+          format: uuid
+        placa:
+          type: string
+          example: ABC1D23
+        modelo:
+          type: string
+          example: Fiat Strada 1.3
+        setor:
+          type: string
+          example: Unidade Leste
+        status:
+          type: string
+          enum: [ATIVO, INATIVO]
+        viagemAberta:
+          type: boolean
+        ultimoHodometroEfetivo:
+          type: integer
+          minimum: 0
+        _links:
+          type: object
+          description: Ações válidas no estado atual do veículo (HATEOAS).
+          additionalProperties:
+            $ref: '#/components/schemas/HateoasLink'
+
+    RegistrarSaidaRequest:
+      type: object
+      required: [condutorHabilitadoId, origem, destinoPrevisto, hodometro, telemetriaGps]
+      properties:
+        condutorHabilitadoId:
+          type: string
+          format: uuid
+        referenciaReserva:
+          type: [string, 'null']
+          maxLength: 64
+        origem:
+          type: string
+          minLength: 2
+          maxLength: 120
+        destinoPrevisto:
+          type: string
+          minLength: 2
+          maxLength: 120
+        hodometro:
+          type: integer
+          minimum: 0
+        telemetriaGps:
+          $ref: '#/components/schemas/TelemetriaGps'
+
+    SaidaRegistradaResponse:
+      type: object
+      required: [eventoId, veiculoId, registradoEm, autoFechamentoAplicado, divergenciaHodometroDetectada]
+      properties:
+        eventoId:
+          type: string
+          format: uuid
+        veiculoId:
+          type: string
+          format: uuid
+        registradoEm:
+          type: string
+          format: date-time
+        autoFechamentoAplicado:
+          type: boolean
+        divergenciaHodometroDetectada:
+          type: boolean
+
+    RegistrarChegadaRequest:
+      type: object
+      required: [hodometro, telemetriaGps]
+      properties:
+        hodometro:
+          type: integer
+          minimum: 0
+        observacao:
+          type: [string, 'null']
+          maxLength: 255
+        telemetriaGps:
+          $ref: '#/components/schemas/TelemetriaGps'
+
+    ChegadaRegistradaResponse:
+      type: object
+      required: [eventoId, veiculoId, registradoEm, divergenciaHodometroDetectada, alertaCnhVencidaEmTransito]
+      properties:
+        eventoId:
+          type: string
+          format: uuid
+        veiculoId:
+          type: string
+          format: uuid
+        registradoEm:
+          type: string
+          format: date-time
+        divergenciaHodometroDetectada:
+          type: boolean
+        alertaCnhVencidaEmTransito:
+          type: boolean
+
+    RegistrarAbastecimentoRequest:
+      type: object
+      required: [hodometro, litros, precoPorLitro, valorTotal, telemetriaGps]
+      properties:
+        hodometro:
+          type: integer
+          minimum: 0
+        litros:
+          type: number
+          exclusiveMinimum: 0
+        precoPorLitro:
+          type: number
+          exclusiveMinimum: 0
+        valorTotal:
+          type: number
+          exclusiveMinimum: 0
+        posto:
+          type: [string, 'null']
+          maxLength: 120
+        telemetriaGps:
+          $ref: '#/components/schemas/TelemetriaGps'
+
+    AbastecimentoRegistradoResponse:
+      type: object
+      required: [eventoId, veiculoId, registradoEm, divergenciaAritmeticaDetectada]
+      properties:
+        eventoId:
+          type: string
+          format: uuid
+        veiculoId:
+          type: string
+          format: uuid
+        registradoEm:
+          type: string
+          format: date-time
+        divergenciaAritmeticaDetectada:
+          type: boolean
+
+    RegistrarPedagioRequest:
+      type: object
+      required: [valorPago, praca, telemetriaGps]
+      properties:
+        valorPago:
+          type: number
+          exclusiveMinimum: 0
+        praca:
+          type: string
+          minLength: 2
+          maxLength: 120
+        telemetriaGps:
+          $ref: '#/components/schemas/TelemetriaGps'
+
+    RegistrarRetificacaoRequest:
+      type: object
+      required: [motivo, novoHodometro]
+      properties:
+        motivo:
+          type: string
+          minLength: 5
+          maxLength: 300
+        novoHodometro:
+          type: integer
+          minimum: 0
+
+    EventoLedgerResumo:
+      type: object
+      required: [eventoId, veiculoId, tipoEvento, registradoEm]
+      properties:
+        eventoId:
+          type: string
+          format: uuid
+        veiculoId:
+          type: string
+          format: uuid
+        tipoEvento:
+          $ref: '#/components/schemas/TipoEvento'
+        registradoEm:
+          type: string
+          format: date-time
+        hodometro:
+          type: [integer, 'null']
+        divergenciaPendente:
+          type: boolean
+
+    CriarVeiculoRequest:
+      type: object
+      required: [placa, modelo, setor]
+      properties:
+        placa:
+          type: string
+          minLength: 7
+          maxLength: 8
+        modelo:
+          type: string
+          minLength: 2
+          maxLength: 80
+        setor:
+          type: string
+          minLength: 2
+          maxLength: 80
+
+    AtualizarVeiculoRequest:
+      type: object
+      properties:
+        placa:
+          type: string
+          minLength: 7
+          maxLength: 8
+        setor:
+          type: string
+          minLength: 2
+          maxLength: 80
+        status:
+          type: string
+          enum: [ATIVO, INATIVO]
+
+    VeiculoGestaoResponse:
+      type: object
+      required: [veiculoId, placa, modelo, setor, status, qrCodeUrl]
+      properties:
+        veiculoId:
+          type: string
+          format: uuid
+        placa:
+          type: string
+        modelo:
+          type: string
+        setor:
+          type: string
+        status:
+          type: string
+          enum: [ATIVO, INATIVO]
+        qrCodeUrl:
+          type: string
+          example: /v/550e8400-e29b-41d4-a716-446655440000
+
+    CriarCondutorRequest:
+      type: object
+      required: [nome, matriculaCorporativa, validadeCnh]
+      properties:
+        nome:
+          type: string
+        matriculaCorporativa:
+          type: string
+        validadeCnh:
+          type: string
+          format: date
+
+    AtualizarCondutorRequest:
+      type: object
+      properties:
+        validadeCnh:
+          type: string
+          format: date
+        habilitado:
+          type: boolean
+
+    CondutorResponse:
+      type: object
+      required: [condutorId, nome, matriculaCorporativa, validadeCnh, habilitado]
+      properties:
+        condutorId:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        matriculaCorporativa:
+          type: string
+        validadeCnh:
+          type: string
+          format: date
+        habilitado:
+          type: boolean
+
+    PageMeta:
+      type: object
+      required: [page, size, totalElements, totalPages]
+      properties:
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+
+    VeiculoGestaoPage:
+      type: object
+      required: [content, meta]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/VeiculoGestaoResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+
+    CondutorPage:
+      type: object
+      required: [content, meta]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/CondutorResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+
+    AuditoriaEventoPage:
+      type: object
+      required: [content, meta]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventoLedgerResumo'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
