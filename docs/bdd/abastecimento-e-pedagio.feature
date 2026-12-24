@@ -10,14 +10,14 @@ Funcionalidade: Registro de abastecimentos com conferência aritmética e pedág
     E que o servidor autenticado "Carlos Souza" possui o perfil "ROLE_SERVIDOR"
 
   Esquema do Cenário: Conferência aritmética dos valores da bomba no abastecimento
-    Quando "Carlos Souza" informa um abastecimento com hodômetro 60450 km, <litros> litros, preço por litro <preco_litro> e valor total <valor_total>
+    Quando "Carlos Souza" confirma um abastecimento com hodômetro 60450 km, <litros> litros, preço por litro <preco_litro> e valor total <valor_total>
     Então o sistema deve produzir o resultado "<resultado>"
 
     Exemplos:
-      | litros | preco_litro | valor_total | resultado                                             |
-      | 40.00  | 5.89        | 235.60      | AbastecimentoRegistrado aceito                        |
-      | 33.33  | 6.00        | 200.00      | AbastecimentoRegistrado aceito dentro da tolerância   |
-      | 40.00  | 5.89        | 350.00      | Rejeitado por divergência aritmética acima de R$ 0,05 |
+      | litros | preco_litro | valor_total | resultado                                                               |
+      | 40.00  | 5.89        | 235.60      | AbastecimentoRegistrado aceito sem alerta                               |
+      | 33.33  | 6.00        | 200.00      | AbastecimentoRegistrado aceito dentro da tolerância                     |
+      | 40.00  | 5.89        | 350.00      | AbastecimentoRegistrado aceito com notificação de auditoria para gestão |
 
   Cenário: Registrar pedágio a qualquer momento sem exigir viagem aberta
     Dado que o veículo "GHI-7J89" não possui viagem em andamento
