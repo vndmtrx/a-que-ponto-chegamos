@@ -128,6 +128,27 @@ paths:
         '422':
           $ref: '#/components/responses/DomainRuleProblem'
 
+  /api/v1/condutores:
+    get:
+      tags: [Operação QR]
+      operationId: listarCondutoresHabilitados
+      summary: Lista condutores habilitados para seleção rápida na operação mobile
+      description: |
+        Retorna a lista enxuta de condutores habilitados (sem dados sensíveis
+        como número de CNH) para popular o seletor de condutor no registro de
+        saída pela SPA mobile-first.
+      responses:
+        '200':
+          description: Lista de condutores habilitados para operação.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CondutorPublicoResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedProblem'
+
   /api/v1/veiculos/{veiculoId}/saidas:
     post:
       tags: [Ledger de Eventos]
@@ -942,6 +963,20 @@ components:
         hodometro:
           type: [integer, 'null']
         divergenciaPendente:
+          type: boolean
+
+    CondutorPublicoResponse:
+      type: object
+      required: [condutorId, nome, matriculaCorporativa, habilitado]
+      properties:
+        condutorId:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        matriculaCorporativa:
+          type: string
+        habilitado:
           type: boolean
 
     CriarVeiculoRequest:

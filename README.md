@@ -35,6 +35,7 @@ docs/
     constitution.md              # Princípios inegociáveis do projeto
     spec.md                      # Especificação funcional e não-funcional (agnóstica)
     plan.md                      # Arquitetura, stack travada e ADRs
+    tasks.md                     # Plano de tarefas executável da v1
   bdd/
     ciclo-viagem-e-auto-fechamento.feature    # Saída, chegada, auto-fechamento e CNH vencida
     divergencia-hodometro-e-retificacao.feature # Divergência não-bloqueante e retificação formal
@@ -51,17 +52,28 @@ docs/
     playwright/                  # Camadas 1 e 2: asserts determinísticos + toHaveScreenshot
     judge/                       # Camada 3: dataset.json + evaluate_messages.py (--dry-run)
 backend/
-  compose.yaml                   # PostgreSQL, RabbitMQ, Redis e Mailpit
   pom.xml                        # Java 25, Spring Boot 4.2.1 e Pitest (mutação >= 80%)
   src/main/java/io/github/vndmtrx/frota/domain/
     Hodometro.java               # Value Object imutável (km >= 0)
     ValorMonetarioAuditoria.java # Value Object em centavos + tolerância de R$ 0,05
     CondutorHabilitado.java      # Validade da CNH e desabilitação
-    EventoLedger.java            # Eventos imutáveis (Saída, Chegada, Abastecimento)
+    EventoLedger.java            # Eventos imutáveis (Saída, Chegada, Abastecimento, Pedágio, Retificação, Divergência)
     AlertaAuditoria.java         # Alertas não-bloqueantes para a gestão
     LivroDeBordo.java            # Agregado raiz com invariantes e idempotência
   src/test/java/io/github/vndmtrx/frota/domain/
-    *Test.java                   # Suíte unitária pura (JUnit 5 + AssertJ)
+    *Test.java                   # Suíte unitária pura (JUnit + AssertJ)
+frontend/                        # SPA mobile-first + painel desktop (Vue 3 + TypeScript + Vite)
+docker-compose.yml               # PostgreSQL 16, Redis 7, RabbitMQ 3.13 e Mailpit (+ profile full)
+AGENTS.md                        # Mapa de arquitetura, fontes de verdade e comandos para agentes
+.agent/rules/                    # Write-locks e portões de verificação
+scripts/verify-harness.sh        # Portão único executável (Backend + Pitest + Frontend + Playwright + Judge)
+.github/workflows/ci.yml         # Pipeline CI executando docker compose config + verify-harness.sh
+```
+
+### Executando o Harness Completo (todos os portões)
+
+```bash
+./scripts/verify-harness.sh
 ```
 
 ### Executando os testes de domínio e mutação
