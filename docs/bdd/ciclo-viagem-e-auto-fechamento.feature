@@ -12,7 +12,7 @@ Funcionalidade: Ciclo de viagem e auto-fechamento educativo no livro de bordo
   Cenário: Registrar saída regular com veículo livre
     Dado que o veículo "ABC-1D23" não possui viagem em andamento
     E que o servidor autenticado "Carlos Souza" atua como autor do lançamento
-    Quando "Carlos Souza" registra uma saída para a condutora "Maria Silva" com origem "Garagem Central", destino "Campus Avançado", modo "USO_SETORIAL" e hodômetro 42100 km
+    Quando "Carlos Souza" registra uma saída para a condutora "Maria Silva" com origem "Garagem Central", destino "Unidade Leste", modo "USO_SETORIAL" e hodômetro 42100 km
     Então o livro de bordo grava um evento imutável de "SaidaRegistrada" com hodômetro 42100 km
     E o evento registra "Carlos Souza" como autor do lançamento e "Maria Silva" como condutora habilitada
     E o veículo passa a ter uma viagem em andamento
@@ -32,7 +32,7 @@ Funcionalidade: Ciclo de viagem e auto-fechamento educativo no livro de bordo
 
   Cenário: Auto-fechamento educativo ao registrar saída sobre viagem ainda aberta
     Dado que o veículo "ABC-1D23" possui uma viagem em andamento iniciada por "João Pereira" com hodômetro 42100 km
-    Quando a condutora "Maria Silva" registra uma nova saída com origem "Garagem Central", destino "Reitoria", modo "RESERVA_EXTERNA", referência "RES-2026-041" e hodômetro 42240 km
+    Quando a condutora "Maria Silva" registra uma nova saída com origem "Garagem Central", destino "Sede Administrativa", modo "RESERVA_EXTERNA", referência "RES-2026-041" e hodômetro 42240 km
     Então o livro de bordo grava primeiro uma "ChegadaRegistrada" com origem "AUTOMATICA_POR_NOVA_SAIDA" e hodômetro 42240 km
     E grava em seguida a nova "SaidaRegistrada" para "Maria Silva" com hodômetro 42240 km na mesma operação atômica
     E uma notificação educativa assíncrona é enfileirada para "João Pereira"
