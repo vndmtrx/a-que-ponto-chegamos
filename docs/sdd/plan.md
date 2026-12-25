@@ -65,7 +65,7 @@ O sistema segue uma arquitetura **stateless** desacoplada em dois artefatos prin
 
 ```text
 backend/
-  src/main/java/io/vndmtrx/frota/
+  src/main/java/io/github/vndmtrx/frota/
     domain/          # LivroDeBordo, EventoLedger, TelemetriaGps, invariantes puras
     application/     # Casos de uso (RegistrarSaida, RegistrarChegada, RetificarEvento...)
     infrastructure/

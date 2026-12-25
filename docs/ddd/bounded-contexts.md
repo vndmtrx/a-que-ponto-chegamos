@@ -4,7 +4,7 @@ O sistema `a-que-ponto-chegamos` separa responsabilidades em quatro Contextos De
 
 ## 1. Livro de Bordo (Core Domain)
 
-- **Responsabilidade:** Garantir a integridade cronológica e imutável dos eventos de cada Veículo (`SaidaRegistrada`, `ChegadaRegistrada`, `AbastecimentoRegistrado`, `PedagioRegistrado`, `EventoRetificado`), aplicar fechamento automático educativo e detectar divergências de hodômetro sem travar a operação de campo.
+- **Responsabilidade:** Garantir a integridade cronológica e imutável dos eventos de cada Veículo (`SaidaRegistrada`, `ChegadaRegistrada`, `AbastecimentoRegistrado`, `PedagioRegistrado`, `EventoRetificado` e `DivergenciaHodometroDetectada`), aplicar fechamento automático educativo e detectar divergências de hodômetro sem travar a operação de campo.
 - **Por que é Core:** É aqui que moram as invariantes e a governança que substituem a confiança frágil da prancheta de papel.
 
 ## 2. Identidade e Acesso (Generic Subdomain)

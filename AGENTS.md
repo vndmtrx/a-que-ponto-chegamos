@@ -16,7 +16,7 @@ Este repositório implementa o projeto parceiro da série **Ciclo de Vida de Sof
 | :--- | :--- |
 | `docs/ddd/` | Linguagem Ubíqua (`ubiquitous-language.md`), Contextos Delimitados (`bounded-contexts.md`) e Agregados/Invariantes (`aggregates-and-invariants.md`). |
 | `docs/sdd/` | Constituição (`constitution.md`), Especificação funcional/não-funcional (`spec.md`), Plano e ADRs (`plan.md`) e Tarefas (`tasks.md`). |
-| `docs/bdd/*.feature` | 4 arquivos Gherkin em português (`# language: pt`, 18 cenários) executados pelo Cucumber. |
+| `docs/bdd/*.feature` | 4 arquivos Gherkin em português (`# language: pt`, 16 blocos Gherkin / 18 casos executáveis) executados pelo Cucumber. |
 | `docs/cdd/openapi.yaml` | Contrato OpenAPI 3.1.0 da API REST v1 + `docs/cdd/README.md` (governança *non-breaking*). |
 | `docs/edd/` | Media Kit (`media-kit.md`), `tokens.css`, `showcase/index.html`, suíte Playwright (`docs/edd/playwright/`) e `LLM-as-a-Judge` (`docs/edd/judge/`). |
 

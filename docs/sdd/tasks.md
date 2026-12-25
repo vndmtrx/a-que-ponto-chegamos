@@ -7,7 +7,7 @@
 ## Fase 0 — Infraestrutura Local e Fundação do Projeto
 - [ ] **T-001** Criar `docker-compose.yml` com PostgreSQL 16, Redis 7, RabbitMQ e Mailpit (`axllent/mailpit:v1.34.0` nas portas `127.0.0.1:8025` e `127.0.0.1:1025`). *(Critério: `docker compose up -d` sobe os 4 serviços saudáveis).*
 - [ ] **T-002** Inicializar projeto `backend/` (Java 25 + Spring Boot 4.2.1 + Spring Security + Spring HATEOAS + Flyway + PostgreSQL + Redis + AMQP) e `frontend/` (Vue 3 + TypeScript + Vite). *(Critério: build verde em ambos sem código de negócio).*
-- [ ] **T-003** Criar migração Flyway `V1__schema_inicial.sql` com tabelas `veiculos`, `condutores_habilitados` e `ledger_eventos` (`append-only` com índice único de `idempotency_key`). *(Critério: migração aplica e valida em banco limpo).*
+- [ ] **T-003** Criar migração Flyway `V1__init_ledger_schema.sql` com tabelas `veiculos`, `condutores_habilitados` e `ledger_eventos` (`append-only` com índice único de `idempotency_key`). *(Critério: migração aplica e valida em banco limpo).*
 
 ## Fase 1 — Segurança Stateless (LDAP + JWT + Redis)
 - [ ] **T-004** Implementar porta de autenticação LDAP + adaptador *stub* para perfil `dev`/`test` no Spring Security. *(Rastreia: RF-01, ADR-01).*

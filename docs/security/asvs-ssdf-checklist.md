@@ -1,18 +1,20 @@
-# Checklist OWASP ASVS (L1/L2/L3) e Mapeamento NIST SSDF (SP 800-218)
+# Checklist OWASP ASVS 5.0 (L1/L2/L3) e Mapeamento NIST SSDF (SP 800-218)
 
-## 1. Calibração de Alvo no OWASP ASVS
+## 1. Calibração de Alvo no OWASP ASVS 5.0
 
 O ledger de frota lida com dados corporativos de condutores, trilha de auditoria imutável e controle de ativos públicos/empresariais. Seu nível alvo natural é **OWASP ASVS Nível 2 (L2)**, usando **L1** como piso mínimo imediato e reservando **L3** apenas para sistemas de infraestrutura crítica ou alta criticidade financeira.
 
-| Domínio ASVS | Nível | Requisito Resumido | Situação Atual (`cap-09-devops`) | Gap / Ação Recomendada |
+| Capítulo ASVS 5.0 | Nível | Requisito Resumido | Situação Atual (`cap-09-devops`) | Gap / Ação Recomendada |
 | :--- | :---: | :--- | :--- | :--- |
-| **V2 Autenticação** | L1/L2 | Sem credenciais padrão ou stubs ativos em produção; proteção contra força bruta. | **Falha** (`StubLdapAuthAdapter` ativo em `prod`; sem rate limit). | Restringir stub com `@Profile("!prod")`; integrar LDAP/OIDC real; adicionar rate limit (`429`). |
-| **V3 Gestão de Sessão** | L2 | Logout invalida efetivamente a sessão; tokens não expostos em armazenamento inseguro. | **Parcial** (refresh revogado no Redis, mas `accessToken` JWT segue válido por até 15 min; tokens em `localStorage`). | Adicionar revogação por `jti` ou padrão BFF com cookie `HttpOnly; Secure; SameSite=Strict`. |
-| **V4 Controle de Acesso** | L1/L2 | Autorização centralizada no servidor; prevenção de BOLA/IDOR. | **Parcial** (RBAC bloqueia `/gestao/**` com `403`, mas `/condutores` lista todos para `ROLE_SERVIDOR`). | Aplicar verificação de posse/escopo de condutor e setor nas rotas operacionais. |
-| **V5 Validação e Saída** | L1/L2 | Validação de entrada e neutralização de saídas especiais (CSV, HTML). | **Parcial** (Bean Validation ativa, mas exportação CSV sem neutralização de fórmulas). | Escapar células iniciadas por `=`, `+`, `-`, `@` no exportador CSV. |
-| **V7 Logs e Erros** | L2 | Sem stack traces em `prod`; correlação de eventos de auditoria. | **Atendido (E1)** (`application-prod.yaml` suprime detalhes + `X-Correlation-Id` sanitizado). | Manter cobertura e adicionar alertas de falha de login repetida. |
-| **V9 Comunicação (TLS)** | L2 | TLS em trânsito na borda e entre serviços sensíveis. | **Pendente** (HTTP simples na borda local `:5173` e rede interna). | Terminar TLS no proxy reverso + HSTS em produção real. |
-| **V14 Configuração e Borda** | L1/L2 | Headers de segurança (`CSP`, `X-Frame-Options`, `nosniff`), sem vazamento de versão/topologia, sem portas de banco expostas. | **Falha** (ZAP reportou 9 avisos; `X-Upstream` exposto; Redis/Postgres/RabbitMQ publicados no host; fallbacks no Compose). | Hardening do `nginx.conf`, remover fallbacks de segredos no Compose, fechar portas internas e ativar senha no Redis. |
+| **V1 Encoding and Sanitization / V2 Validation and Business Logic** | L1/L2 | Validação de entrada e neutralização/sanitização de saídas especiais (CSV, HTML) e regras de negócio. | **Parcial** (Bean Validation ativa, mas exportação CSV sem neutralização de fórmulas). | Escapar células iniciadas por `=`, `+`, `-`, `@` no exportador CSV. |
+| **V3 Web Frontend Security** | L1/L2 | Cabeçalhos de segurança (`CSP`, `X-Frame-Options`, `nosniff`, `Permissions-Policy`, `COEP`), proteção contra armazenamento inseguro de tokens no cliente e ausência de credenciais de demo no bundle. | **Falha** (ZAP reportou 9 avisos; bundle de produção contém `senha123` e atalhos de demo; tokens em `localStorage`). | Hardening do `nginx.conf`, desativar `VITE_DEMO_SHORTCUTS` no build de `prod` e migrar sessão para cookie `HttpOnly; Secure; SameSite=Strict` via BFF. |
+| **V6 Authentication** | L1/L2 | Sem credenciais padrão ou stubs ativos em produção; proteção contra força bruta. | **Falha** (`StubLdapAuthAdapter` ativo em `prod`; sem rate limit no login). | Restringir stub com `@Profile("!prod")`; integrar LDAP/OIDC real; adicionar rate limit (`429`). |
+| **V7 Session Management** | L2 | Logout invalida efetivamente a sessão e protege armazenamento de sessão no servidor. | **Parcial** (refresh revogado no Redis, mas Redis `:6379` opera sem senha e exposto no host). | Ativar `requirepass`/ACL no Redis, fechar porta `:6379` no host e vincular logout ao ciclo completo da sessão. |
+| **V8 Authorization** | L1/L2 | Autorização centralizada no servidor; prevenção de BOLA/IDOR e menor privilégio. | **Parcial** (RBAC bloqueia `/gestao/**` com `403`, mas `/condutores` lista todos para `ROLE_SERVIDOR`). | Aplicar verificação de posse/escopo de condutor e setor nas rotas operacionais. |
+| **V9 Self-contained Tokens** | L2 | Validação estrita e revogação/ciclo de vida curto para tokens autocontidos (JWT). | **Parcial** (`accessToken` JWT continua aceito por até 15 min após `POST /logout`). | Implementar denylist por `jti` no Redis ou adotar padrão BFF evitando JWT de longo alcance no navegador. |
+| **V12 Secure Communication** | L2 | TLS em trânsito na borda e entre serviços sensíveis. | **Pendente** (HTTP simples na borda local `:5173` e rede interna). | Terminar TLS no proxy reverso + HSTS em produção real. |
+| **V13 Configuration** | L1/L2 | Gestão segura de segredos (*fail-fast* real), sem vazamento de versão/topologia e sem portas internas expostas. | **Falha** (`Server: nginx/1.27.5` e `X-Upstream` expostos; Redis/Postgres/RabbitMQ publicados em `0.0.0.0`; fallbacks `:-frota_secret` no Compose). | Remover fallbacks de segredos no `docker-compose.yml`, restringir/fechar portas internas, ocultar `X-Upstream` e suprimir versão do Nginx (`server_tokens off`). |
+| **V16 Security Logging and Error Handling** | L2 | Sem stack traces em `prod`; correlação de eventos de auditoria e logs sanitizados. | **Atendido (E1)** (`application-prod.yaml` suprime detalhes + `X-Correlation-Id` sanitizado contra log injection). | Manter cobertura e adicionar alertas de falha de login repetida. |
 
 ---
 
